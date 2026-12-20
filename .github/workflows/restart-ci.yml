@@ -28,8 +28,8 @@ jobs:
       PYTHONPATH: backend
       RESTART_TEST_POSTGRES_URL: postgresql+psycopg://rag:restart-ci-only@127.0.0.1:5432/rag_restart_test_ci
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -38,9 +38,16 @@ jobs:
         run: python -m pip install -e "./backend[dev,restart-files]" -i https://pypi.tuna.tsinghua.edu.cn/simple
       - run: python -m ruff check backend/app backend/scripts backend/restart_tests
       - run: python -m ruff format --check backend/app backend/scripts backend/restart_tests
-      - name: Run isolated application and PostgreSQL tests
-        run: python -m pytest backend/restart_tests -p no:cacheprovider --junitxml=tmp/ci/backend.xml
-      - uses: actions/upload-artifact@v4
+      - name: Install the official MCP client in a separate environment
+        run: |
+          python -m venv "$RUNNER_TEMP/mcp-client"
+          "$RUNNER_TEMP/mcp-client/bin/python" -m pip install "./backend[restart-agent-client-test]"
+      - name: Run isolated application, PostgreSQL and loopback MCP tests
+        env:
+          RESTART_RUN_AGENT_CLIENT: "1"
+          RESTART_AGENT_CLIENT_PYTHON: ${{ runner.temp }}/mcp-client/bin/python
+        run: python -m pytest backend/restart_tests -rs -p no:cacheprovider --junitxml=tmp/ci/backend.xml
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: restart-backend-results
@@ -50,11 +57,11 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
           cache: pnpm
