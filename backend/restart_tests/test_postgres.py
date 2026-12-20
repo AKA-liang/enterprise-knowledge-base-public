@@ -10,6 +10,7 @@ from app.restart import database
 from app.restart.commands import consume_projection_event
 from app.restart.database import lock_installation
 from app.restart.models import (
+    Base,
     ConsumerReceipt,
     Department,
     Operation,
@@ -18,6 +19,12 @@ from app.restart.models import (
     User,
     now,
 )
+
+
+def assert_current_application_tables(engine):
+    # PostgreSQL stores business records in their own schema.
+    expected = {t.name for t in Base.metadata.tables.values() if t.schema is None}
+    assert set(inspect(engine).get_table_names()) == expected | {"alembic_version"}
 
 
 def parallel(runtime, action):

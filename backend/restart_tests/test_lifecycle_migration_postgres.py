@@ -4,8 +4,9 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from pydantic import SecretStr
-from sqlalchemy import inspect, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
+from test_postgres import assert_current_application_tables
 
 from app.restart.config import ROOT
 from app.restart.database import HEAD, create_database, verify_database
@@ -89,7 +90,7 @@ def test_native_b008_upgrade_preserves_pending_batch_action_and_has_no_fabricate
             assert db.get(Operation, operation_id).key == "original-batch-key"
             assert db.scalar(text("SELECT count(*) FROM document_lifecycle_events")) == 0
             assert db.scalar(text("SELECT version_num FROM alembic_version")) == HEAD
-        assert len(inspect(engine).get_table_names()) == 67
+        assert_current_application_tables(engine)
         command.upgrade(config, "head")
         command.check(config)
     finally:

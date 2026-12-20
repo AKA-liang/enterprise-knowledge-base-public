@@ -1,3 +1,4 @@
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -12,7 +13,7 @@ from test_personal_recovery import capture, target
 from test_postgres import parallel
 
 from app.core.errors import ApiError
-from app.restart import chat_worker
+from app.restart import chat_worker, knowledge_routes
 from app.restart.control import FactStore, canonical, verify_current
 from app.restart.file_store import FileStore
 from app.restart.models import (
@@ -106,15 +107,31 @@ def test_native_backup_replay_removes_converter_profiles_before_open(postgres_ru
     test_real_backup_replay_removes_new_content_layers_before_open(postgres_runtime, tmp_path)
 
 
-def test_concurrent_original_chat_command_and_workers_never_duplicate_model_use(postgres_runtime):
+def test_concurrent_original_chat_command_and_workers_never_duplicate_model_use(
+    postgres_runtime, monkeypatch
+):
     r = postgres_runtime
     owner = creator(r)("owner")
     c = upload(r, owner)
     key = str(uuid4())
-    responses = parallel(r, lambda _: ask(r, owner, c["document_id"], key=key))
-    assert all(v.status_code == 202 for v in responses)
+    # Both requests must have read the same access context before either takes the lock.
+    ready = Barrier(2)
+    begin = knowledge_routes.begin_command
+
+    def concurrent_begin(*args, **kwargs):
+        ready.wait(timeout=10)
+        return begin(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(knowledge_routes, "begin_command", concurrent_begin)
+        responses = parallel(r, lambda _: ask(r, owner, c["document_id"], key=key))
+    assert [v.status_code for v in responses] == [202, 202]
     ids = {v.json()["run_id"] for v in responses}
     assert len(ids) == 1
+    conflict = ask(r, owner, c["document_id"], question="青松项目编号是什么？", key=key)
+    assert (
+        conflict.status_code == 409 and conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
+    )
     model = GroundedModel()
     parallel(r, lambda _: chat_worker.run_one(r.factory, r.settings, adapter=model))
     assert model.calls == 1

@@ -314,9 +314,10 @@ def test_context_and_cursor_reject_changed_membership(runtime, create_account, c
             revision=account["revision"],
         )
         assert response.status_code == 200
-        with pytest.raises(ApiError) as caught:
-            assert_context(db, before)
-        assert caught.value.code == "ACCESS_CONTEXT_CHANGED"
+        for check_revision in (True, False):
+            with pytest.raises(ApiError) as caught:
+                assert_context(db, before, check_revision=check_revision)
+            assert caught.value.code == "ACCESS_CONTEXT_CHANGED"
     for _ in range(2):
         seed_document(runtime, account["id"])
     cursor = runtime.request(

@@ -34,6 +34,13 @@ pnpm web:build
 
 需要容器时，参考 compose.yaml 与 .env.restart.runtime.example。请先完成数据库初始化。首次尝试请使用隔离环境和模拟资料。
 
+### 数据库迁移和并发问答回归
+
+运行上述后端测试前，将 `RESTART_TEST_POSTGRES_URL` 指向独立的 PostgreSQL 17 测试库，库名以 `rag_restart_test` 开头。测试账号需能创建和删除隔离的测试模式。未设置连接时，相关用例会跳过。不要使用业务库。
+
+- 迁移到当前版本后，核对应用表名与模型定义，并保留 Alembic 版本表。业务数据表在独立模式中核对。
+- 同一用户同时提交相同问题和相同请求编号时，两个响应应返回同一任务，后台只调用一次模型。用原编号改问其他问题应返回冲突。用户权限变化后，旧权限不能继续使用。
+
 ## 可选计算服务
 
 默认无需访问外部 GPU。scripts/spark 下的 SSH 别名、主机、端口和服务目录均为示例。请按授权环境配置，核对主机指纹，并设置 RESTART_OCR_API_KEY 和 RESTART_RETRIEVAL_API_KEY 环境变量。configure_local.py 从本地私有配置或这两个环境变量读取凭据。需要跳板连接时使用 --transport tunnel，直连使用 --transport direct。

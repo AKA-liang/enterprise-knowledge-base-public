@@ -8,8 +8,8 @@ import test_personal_recovery as recovery
 from alembic import command
 from alembic.config import Config
 from pydantic import SecretStr
-from sqlalchemy import inspect, select, text
-from test_postgres import parallel
+from sqlalchemy import select, text
+from test_postgres import assert_current_application_tables, parallel
 
 from app.restart.config import ROOT
 from app.restart.database import create_database, sessions
@@ -154,7 +154,7 @@ def test_b010_upgrade_preserves_empty_controls_and_security_policy(postgres_runt
 
         initialize(settings, engine)
         command.check(config)
-        assert len(inspect(engine).get_table_names()) == 67
+        assert_current_application_tables(engine)
         with engine.connect() as connection:
             assert connection.execute(
                 select(

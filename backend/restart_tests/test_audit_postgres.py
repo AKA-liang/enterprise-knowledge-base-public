@@ -5,8 +5,8 @@ import test_audit_retention as cases
 from alembic import command
 from alembic.config import Config
 from pydantic import SecretStr
-from sqlalchemy import inspect, text
-from test_postgres import parallel
+from sqlalchemy import text
+from test_postgres import assert_current_application_tables, parallel
 
 from app.restart.config import ROOT
 from app.restart.database import create_database, verify_database
@@ -79,7 +79,7 @@ def test_b009_upgrade_preserves_events_without_inventing_scope_or_ip(postgres_ru
             assert conn.scalar(text("SELECT days FROM security_retention_policies")) == 30
             assert conn.scalar(text("SELECT count(*) FROM security_log_view_grants")) == 0
             assert conn.scalar(text("SELECT count(*) FROM visitor_security_events")) == 0
-        assert len(inspect(engine).get_table_names()) == 67
+        assert_current_application_tables(engine)
     finally:
         engine.dispose()
         with r.engine.begin() as conn:

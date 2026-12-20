@@ -1,6 +1,6 @@
 """Current qualifications, never claims supplied by a model or cached token."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 
@@ -79,8 +79,10 @@ def refresh_context(db, context: PolicyContext) -> PolicyContext:
     )
 
 
-def assert_context(db, context: PolicyContext) -> PolicyContext:
+def assert_context(db, context: PolicyContext, *, check_revision: bool = True) -> PolicyContext:
     current = refresh_context(db, context)
+    if not check_revision:
+        context = replace(context, revision=current.revision)
     if current != context:
         raise ApiError(409, "ACCESS_CONTEXT_CHANGED", "The access context changed; reload.")
     return current

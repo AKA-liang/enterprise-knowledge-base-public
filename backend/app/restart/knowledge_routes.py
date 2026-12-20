@@ -129,7 +129,9 @@ def install_knowledge_routes(router, settings, factory, get_db, get_actor):
                 payload=payload,
                 action="knowledge.chat",
                 request_id=ctx.request_id,
-                authorize=lambda: assert_context(db, ctx),
+                # The original command may have advanced the global revision while we
+                # waited for its lock. Still require the same identity and access rights.
+                authorize=lambda: assert_context(db, ctx, check_revision=False),
             )
             ctx = refresh_context(db, ctx)
             if replay:
