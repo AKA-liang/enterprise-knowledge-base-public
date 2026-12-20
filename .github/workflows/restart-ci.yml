@@ -1,0 +1,68 @@
+name: Restart CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: rag_restart_test_ci
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: restart-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag_restart_test_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PYTHONPATH: backend
+      RESTART_TEST_POSTGRES_URL: postgresql+psycopg://rag:restart-ci-only@127.0.0.1:5432/rag_restart_test_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install current application and test dependencies
+        run: python -m pip install -e "./backend[dev,restart-files]" -i https://pypi.tuna.tsinghua.edu.cn/simple
+      - run: python -m ruff check backend/app backend/scripts backend/restart_tests
+      - run: python -m ruff format --check backend/app backend/scripts backend/restart_tests
+      - name: Run isolated application and PostgreSQL tests
+        run: python -m pytest backend/restart_tests -p no:cacheprovider --junitxml=tmp/ci/backend.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: restart-backend-results
+          path: tmp/ci/backend.xml
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --registry https://registry.npmmirror.com
+      - name: Check generated current API types
+        run: |
+          pnpm types:generate
+          git diff --exit-code -- frontend/src/restart/schema.d.ts
+      - run: pnpm web:lint
+      - run: pnpm web:test
+      - run: pnpm web:build

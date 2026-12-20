@@ -1,0 +1,129 @@
+name: rag-local
+
+x-app: &app
+  image: rag-restart-backend:0.1.0
+  env_file:
+    - path: ./data/restart-docker/local/runtime.env
+      format: raw
+    - path: ./data/restart-docker/local/gpu.env
+      format: raw
+      required: false
+  volumes:
+    - runtime:/runtime
+  restart: unless-stopped
+  init: true
+  depends_on:
+    postgres:
+      condition: service_healthy
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file:
+      - path: ./data/restart-docker/local/postgres.env
+        format: raw
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./data/restart-docker/local/postgres-init.sql:/docker-entrypoint-initdb.d/10-local.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  identity:
+    image: quay.io/keycloak/keycloak:26.2
+    command: [start-dev, --import-realm]
+    env_file:
+      - path: ./data/restart-docker/local/identity.env
+        format: raw
+    volumes:
+      - ./data/restart-docker/local/realm:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:18082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  scanner:
+    image: clamav/clamav:1.4
+    volumes:
+      - signatures:/var/lib/clamav
+    restart: unless-stopped
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:18083:8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  web:
+    image: rag-restart-web:0.1.0
+    ports:
+      - "127.0.0.1:18084:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  files:
+    <<: *app
+    command: [python, -m, app.restart.file_worker]
+    depends_on:
+      api:
+        condition: service_healthy
+      scanner:
+        condition: service_healthy
+  chat:
+    <<: *app
+    command: [python, -m, app.restart.chat_worker]
+    depends_on:
+      api:
+        condition: service_healthy
+  embeddings:
+    <<: *app
+    command: [python, -m, app.restart.embedding_worker]
+    depends_on:
+      api:
+        condition: service_healthy
+  sources:
+    <<: *app
+    command: [python, -m, app.restart.source_worker]
+    depends_on:
+      api:
+        condition: service_healthy
+      scanner:
+        condition: service_healthy
+  retention:
+    <<: *app
+    command: [python, -m, app.restart.retention]
+    depends_on:
+      api:
+        condition: service_healthy
+  purge:
+    <<: *app
+    command: [python, -m, app.restart.purge]
+    depends_on:
+      api:
+        condition: service_healthy
+  agent-cache:
+    <<: *app
+    command: [python, -m, app.restart.agent_cache_worker]
+    depends_on:
+      api:
+        condition: service_healthy
+  source-poller:
+    <<: *app
+    command: [python, -m, app.restart.source_poller]
+    profiles: [external-sources]
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database:
+  runtime:
+  signatures:

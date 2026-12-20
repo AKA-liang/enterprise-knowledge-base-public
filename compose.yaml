@@ -1,0 +1,74 @@
+name: rag-restart
+x-runtime: &runtime
+  image: rag-restart-backend:0.1.0
+  build:
+    context: ./backend
+  env_file:
+    - path: ${RESTART_RUNTIME_ENV_FILE:-.env.restart.runtime}
+      required: false
+  environment:
+    RESTART_DATA_ROOT: /var/lib/rag/restart
+    RESTART_CONTROL_ROOT: /var/lib/rag/control
+    RESTART_BACKUP_ROOT: /var/lib/rag/backups
+    RESTART_OFFICE_EXECUTABLE: /usr/bin/soffice
+  volumes:
+    - ./data/restart:/var/lib/rag/restart
+    - ./data/restart-control:/var/lib/rag/control
+    - ./data/restart-backups:/var/lib/rag/backups
+  restart: "no"
+
+services:
+  api:
+    <<: *runtime
+    ports:
+      - "127.0.0.1:${RESTART_API_PORT:-18083}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  web:
+    image: rag-restart-web:0.1.0
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_RESTART_OIDC_AUTHORITY: ${VITE_RESTART_OIDC_AUTHORITY:-http://127.0.0.1:18082/realms/rag-restart}
+    ports:
+      - "127.0.0.1:${RESTART_WEB_PORT:-18084}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
+  files:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.file_worker"]
+    profiles: ["workers"]
+  chat:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.chat_worker"]
+    profiles: ["workers"]
+  sources:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.source_worker"]
+    profiles: ["workers"]
+  embeddings:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.embedding_worker"]
+    profiles: ["workers"]
+  source-poller:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.source_poller"]
+    profiles: ["workers"]
+  retention:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.retention"]
+    profiles: ["workers"]
+  purge:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.purge"]
+    profiles: ["workers"]
+  agent-cache:
+    <<: *runtime
+    command: ["python", "-m", "app.restart.agent_cache_worker"]
+    profiles: ["workers"]

@@ -1,0 +1,40 @@
+x-lan-app: &lan-app
+  environment:
+    RESTART_OIDC_ISSUER: http://${RAG_LAN_ADDRESS:?set RAG_LAN_ADDRESS}:18082/realms/rag-restart
+    RESTART_CORS_ORIGINS: '["http://127.0.0.1:18084","http://${RAG_LAN_ADDRESS}:18084"]'
+    RESTART_AGENT_PUBLIC_BASE_URL: http://${RAG_LAN_ADDRESS}:18084
+
+services:
+  identity:
+    environment:
+      KC_HOSTNAME: http://${RAG_LAN_ADDRESS}:18082
+    ports:
+      - "${RAG_LAN_ADDRESS}:18082:8080"
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_RESTART_OIDC_AUTHORITY: http://${RAG_LAN_ADDRESS}:18082/realms/rag-restart
+    ports:
+      - "${RAG_LAN_ADDRESS}:18084:80"
+  api:
+    <<: *lan-app
+    build:
+      context: ./backend
+  files:
+    <<: *lan-app
+  chat:
+    <<: *lan-app
+  embeddings:
+    <<: *lan-app
+  sources:
+    <<: *lan-app
+  retention:
+    <<: *lan-app
+  purge:
+    <<: *lan-app
+  agent-cache:
+    <<: *lan-app
+  source-poller:
+    <<: *lan-app

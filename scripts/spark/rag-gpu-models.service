@@ -1,0 +1,28 @@
+[Unit]
+Description=RAG BGE embedding and reranking GPU API
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/rag-gpu/source
+EnvironmentFile=/srv/rag-gpu/service.env
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+Environment=TOKENIZERS_PARALLELISM=false
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/rag-gpu/env/bin/python -m uvicorn model_service:app --host 192.0.2.22 --port 8781 --workers 1 --no-access-log --limit-concurrency 8 --timeout-keep-alive 5
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=180
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+CPUQuota=400%
+MemoryHigh=14G
+MemoryMax=18G
+TasksMax=128
+LimitCORE=0
+Nice=10
+
+[Install]
+WantedBy=default.target

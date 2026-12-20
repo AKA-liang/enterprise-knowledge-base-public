@@ -1,0 +1,22 @@
+{
+  "name": "enterprise-knowledge-base",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "docker:up": "pwsh -NoProfile -File scripts/local-docker.ps1 up",
+    "docker:stop": "pwsh -NoProfile -File scripts/local-docker.ps1 stop",
+    "docker:status": "pwsh -NoProfile -File scripts/local-docker.ps1 status",
+    "docker:doctor": "pwsh -NoProfile -File scripts/local-docker-doctor.ps1",
+    "personal:dev": "pwsh -NoProfile -File scripts/start-personal-library.ps1",
+    "personal:stop": "pwsh -NoProfile -File scripts/stop-personal-library.ps1",
+    "api:dev": "pwsh -NoProfile -File scripts/start-api.ps1",
+    "web:dev": "pnpm --filter enterprise-knowledge-base-web dev",
+    "web:restart:dev": "pnpm --filter enterprise-knowledge-base-web dev:restart",
+    "web:restart:build": "pnpm --filter enterprise-knowledge-base-web build:restart",
+    "web:build": "pnpm --filter enterprise-knowledge-base-web build",
+    "web:lint": "pnpm --filter enterprise-knowledge-base-web lint",
+    "web:test": "pnpm --filter enterprise-knowledge-base-web test",
+    "types:generate": "pnpm --filter enterprise-knowledge-base-web types:generate",
+    "types:restart:generate": "pnpm --filter enterprise-knowledge-base-web types:restart:generate"
+  }
+}

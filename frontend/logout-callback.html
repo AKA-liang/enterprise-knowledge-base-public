@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>正在退出</title>
+    <style>
+      :root { font-family: "Microsoft YaHei", system-ui, sans-serif; color-scheme: light dark; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; color: #172033; background: #f4f6fa; }
+      main { width: min(420px, calc(100vw - 32px)); padding: 28px; border: 1px solid #d7ddea; border-radius: 8px; background: #fff; box-shadow: 0 16px 40px rgb(20 32 58 / .12); }
+      h1 { margin: 0 0 10px; font-size: 22px; }
+      p { margin: 0; color: #5f6b80; line-height: 1.6; }
+      button { min-height: 42px; margin-top: 20px; padding: 0 18px; border: 0; border-radius: 6px; color: #fff; background: #315bd6; font: inherit; font-weight: 600; }
+      button[hidden] { display: none; }
+      @media (prefers-color-scheme: dark) { body { color: #f3f5fa; background: #0f131c; } main { border-color: #303849; background: #181e29; } p { color: #aeb8ca; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="logout-title">正在安全退出</h1>
+      <p id="logout-status">正在清理当前会话并返回登录页。</p>
+      <button id="logout-retry" type="button" hidden>重试登录</button>
+    </main>
+    <script type="module" src="/src/logout-callback.ts"></script>
+  </body>
+</html>

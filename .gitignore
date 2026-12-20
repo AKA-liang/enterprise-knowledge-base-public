@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+/.pytest*/
+/backend/.pytest*/
+/tmp/pytest-runs/
+/tmp/pytest-*/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node.js
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.restart.example
+!.env.restart.runtime.example
+*.pem
+*.key
+secrets/
+
+# IDE and operating system
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Runtime data and generated artifacts
+data/
+uploads/
+models/
+logs/
+tmp/
+*.log
+*.db

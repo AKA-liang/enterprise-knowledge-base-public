@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "enterprise-knowledge-base-api"
+version = "0.1.0"
+description = "Enterprise knowledge base API"
+requires-python = ">=3.12"
+dependencies = [
+  "alembic>=1.16,<2",
+  "cryptography>=46,<51",
+  "email-validator>=2.2,<3",
+  "fastapi>=0.116,<1",
+  "httpx>=0.28,<1",
+  "pydantic-settings>=2.10,<3",
+  "PyJWT[crypto]>=2.10,<3",
+  "psycopg[binary]>=3.2,<4",
+  "sqlalchemy>=2.0,<3",
+  "uvicorn[standard]>=0.35,<1"
+]
+
+[project.optional-dependencies]
+dev = [
+  "jsonschema>=4.25,<5",
+  "pytest>=8.4,<9",
+  "pytest-cov>=6.2,<7",
+  "pyyaml>=6.0,<7",
+  "python-docx>=1.2,<2",
+  "python-pptx>=1.0,<2",
+  "ruff>=0.12,<1"
+]
+restart-files = [
+  "olefile>=0.47,<1",
+  "xlrd>=2.0,<3",
+  "openpyxl>=3.1,<4",
+  "pillow>=11,<13",
+  "pymupdf>=1.25,<2"
+]
+restart-agent-client-test = ["mcp==1.26.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers --basetemp .pytest-tmp"
+testpaths = ["restart_tests"]
+markers = [
+  "acceptance(*test_ids): maps a behavioral test to stable acceptance identifiers",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".pytest-*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]

@@ -1,0 +1,51 @@
+{
+  "id": "BAAI/bge-m3",
+  "sha": "5617a9f61b028005a4858fdac845db406aefb181",
+  "siblings": [
+    {
+      "rfilename": "config.json",
+      "blobId": "e6eda1c72da8f9dc30fdd9b69c73d35af3b7a7ad",
+      "size": 687
+    },
+    {
+      "rfilename": "pytorch_model.bin",
+      "blobId": "88e71f33b1af45aa960f3fbf6883edc6f014452a",
+      "size": 2271145830,
+      "lfs": {
+        "sha256": "b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38",
+        "size": 2271145830,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "sentencepiece.bpe.model",
+      "blobId": "7a3f40a75f870bc1f21700cd414dc2acc431583c",
+      "size": 5069051,
+      "lfs": {
+        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+        "size": 5069051,
+        "pointerSize": 132
+      }
+    },
+    {
+      "rfilename": "special_tokens_map.json",
+      "blobId": "b1879d702821e753ffe4245048eee415d54a9385",
+      "size": 964
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "c8fd8778874b9aa8bdafaa3bbd760f236d237dd6",
+      "size": 17098108,
+      "lfs": {
+        "sha256": "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08",
+        "size": 17098108,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "dc69ac559dcba2694012009aaa108c614541789a",
+      "size": 444
+    }
+  ]
+}
