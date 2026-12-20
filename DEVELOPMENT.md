@@ -57,6 +57,8 @@ $env:PYTHONPATH = Join-Path (Get-Location) backend
 
 从 [工作流](.github/workflows/restart-ci.yml) 的具体提交进入 **backend** 和 **frontend**。后端先检查 Ruff 规则和格式，再连接一次性 PostgreSQL 17，运行整个 `backend/restart_tests`。前端在 Node.js 24 上按锁文件安装依赖，重新生成接口类型并核对差异，然后检查代码、运行测试、打包。如果类型检查步骤报差异，先在根目录执行 `pnpm types:generate`，核对接口定义和生成文件后一起提交。
 
+应用的 HTTP 请求继续使用 httpx。Starlette 的测试客户端使用开发依赖 httpx2。旧虚拟环境若出现 TestClient 弃用提示，重新安装上面的开发依赖并执行 `python -m pip check`，不要卸载应用的 httpx。
+
 查看后端日志末尾的 `SKIPPED` 行，或下载本次运行的 `restart-backend-results`，在 `backend.xml` 内按测试名查找 `skipped`、`failure` 和 `error`。安装失败或测试进程提前中断时可能没有报告，需要回看第一个失败步骤。默认 CI 应实际运行下方的 MCP 用例。只有下一节列出的五项需要额外服务或资料授权。若还有大量 PostgreSQL 跳过，先检查测试库连接和服务健康状态。
 
 ### 在本机验证官方 MCP 客户端
